@@ -138,27 +138,27 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
         <div className="mb-8">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-y border-slate-900 text-slate-900">
-                <th className="py-2.5 px-2 font-bold uppercase text-[11px] tracking-wider text-left">
+              <tr className="text-slate-900 bg-gray-100">
+                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-left border border-slate-300">
                   DESCRIPTION
                 </th>
-                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center">
+                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center border border-slate-300">
                   VESSEL
                 </th>
-                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center">
+                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center border border-slate-300">
                   DURATION
                 </th>
-                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center">
+                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center border border-slate-300">
                   GUESTS
                 </th>
-                <th className="py-2.5 px-2 font-bold uppercase text-[11px] tracking-wider text-right">
+                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-right border border-slate-300">
                   AMOUNT (INR)
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody>
               <tr>
-                <td className="py-4 px-2">
+                <td className="py-4 px-3 border border-slate-300">
                   <div className="font-semibold text-slate-900 text-sm">
                     {invoice.description || vesselDisplayName}
                   </div>
@@ -168,22 +168,21 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
                     </div>
                   )}
                 </td>
-                <td className="py-4 px-3 text-center text-slate-700 font-medium">
+                <td className="py-4 px-3 text-center text-slate-700 font-medium border border-slate-300">
                   {vesselDisplayName}
                 </td>
-                <td className="py-4 px-3 text-center text-slate-700 font-medium">
+                <td className="py-4 px-3 text-center text-slate-700 font-medium border border-slate-300">
                   {invoice.duration || '2 Hours'}
                 </td>
-                <td className="py-4 px-3 text-center text-slate-700 font-medium">
+                <td className="py-4 px-3 text-center text-slate-700 font-medium border border-slate-300">
                   {invoice.guests}
                 </td>
-                <td className="py-4 px-2 text-right font-bold text-slate-900 text-sm">
+                <td className="py-4 px-3 text-right font-bold text-slate-900 text-sm border border-slate-300">
                   {formatCurrency(total)}
                 </td>
               </tr>
             </tbody>
           </table>
-          <div className="border-b border-slate-300"></div>
         </div>
 
         {/* Financial Summary (Only Amount in Words on left; Subtotal & TOTAL on right; Payment details REMOVED) */}
