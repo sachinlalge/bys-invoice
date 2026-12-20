@@ -43,8 +43,8 @@
     left: 0;
     top: 0;
     width: 210mm !important;
-    height: 297mm !important;
-    max-height: 297mm !important;
+    min-height: 297mm !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 16mm 20mm !important;
     box-shadow: none !important;
@@ -52,9 +52,7 @@
     background: #ffffff !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    page-break-after: avoid !important;
-    page-break-inside: avoid !important;
-    overflow: hidden !important;
+    overflow: visible !important;
   }
 
   @page {

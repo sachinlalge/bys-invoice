@@ -15,7 +15,7 @@ import {
   syncCounterWithDocumentNumber
 } from '../utils/numbering';
 import { formatCurrency, getTodayDateString, formatDate } from '../utils/formatters';
-import { calculateBookingPayments, calculateReceiptRemainingBalance } from '../utils/calculations';
+import { calculateBookingPayments, calculateReceiptRemainingBalance, resolveInvoicePricing } from '../utils/calculations';
 import { Receipt, DollarSign, User, Anchor, CheckCircle2, AlertCircle, History } from 'lucide-react';
 
 const PAYMENT_METHODS = [
@@ -189,7 +189,7 @@ export default function ReceiptForm({ initialReceipt = null, prefilledBookingId 
     const matchingInvoiceIndex = allInvoices.findIndex(inv => inv.bookingId === formData.bookingId);
     if (matchingInvoiceIndex >= 0) {
       const inv = allInvoices[matchingInvoiceIndex];
-      const invTotal = Number(inv.totalBookingAmount) || totalAmount;
+      const invTotal = resolveInvoicePricing(inv).totalBookingAmount || totalAmount;
       const invReceipts = updatedReceipts.filter(r => r.bookingId === formData.bookingId);
       const totalRec = invReceipts.reduce((sum, r) => sum + (Number(r.amountReceived) || 0), 0);
       const bal = Math.max(0, invTotal - totalRec);
@@ -198,6 +198,7 @@ export default function ReceiptForm({ initialReceipt = null, prefilledBookingId 
         ...inv,
         advanceReceived: totalRec,
         remainingBalance: bal,
+        balanceDue: bal,
         paymentStatus: bal <= 0 && invTotal > 0 ? 'Fully Paid' : totalRec > 0 ? 'Partially Paid' : 'Unpaid'
       };
       saveInvoices(allInvoices);

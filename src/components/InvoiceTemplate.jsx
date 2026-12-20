@@ -1,16 +1,26 @@
 import React from 'react';
 import { formatCurrency, formatDate, numberToIndianWords } from '../utils/formatters.js';
+import { resolveInvoicePricing } from '../utils/calculations.js';
 
 export default function InvoiceTemplate({ invoice, companySettings, id = 'printable-document' }) {
   if (!invoice || !companySettings) return null;
 
-  const total = Number(invoice.totalBookingAmount) || 0;
+  const {
+    charterBaseAmount,
+    additionalItems,
+    additionalItemsTotal,
+    totalBookingAmount: total
+  } = resolveInvoicePricing(invoice);
+
   // If yacht name was set to "Custom Yacht" or "Custom / Other Vessel", fallback to custom name or vessel
   const vesselDisplayName = (invoice.yachtName === 'Custom Yacht' || invoice.yachtName === 'Custom / Other Vessel')
     ? (invoice.customYachtName || invoice.vesselName || 'Charter Vessel')
     : (invoice.yachtName || 'Charter Vessel');
 
   const vesselTypeDisplay = invoice.vesselType ? ` (${invoice.vesselType})` : '';
+  const charterDescription = (invoice.description || '').trim() || `${vesselDisplayName} Charter`;
+  const charterDetails = [vesselDisplayName, invoice.vesselType].filter(Boolean).join(', ');
+  const trimmedNotes = (invoice.notes || '').trim();
 
   return (
     <div
@@ -19,7 +29,6 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
       style={{
         width: '210mm',
         minHeight: '297mm',
-        height: '297mm',
         padding: '16mm 20mm',
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         boxSizing: 'border-box',
@@ -30,7 +39,7 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
       {/* Top Section */}
       <div>
         {/* Header: Company Info with Address (Left) | INVOICE with Aligned Details (Right) */}
-        <div className="flex justify-between items-start pb-6 border-b border-slate-300">
+        <div className="flex justify-between items-start pb-5 border-b border-slate-300">
           {/* Left: Logo + Company Name + Address & Contacts */}
           <div className="max-w-[340px]">
             <div className="flex items-center gap-3">
@@ -60,7 +69,7 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
             </div>
           </div>
 
-          {/* Right: INVOICE title + Cleanly aligned 2-column key-value grid (No status tag) */}
+          {/* Right: INVOICE title + Cleanly aligned 2-column key-value grid */}
           <div className="w-[260px] flex flex-col items-end">
             <div className="w-full">
               <h2 className="text-xl font-bold tracking-wider text-slate-900 uppercase mb-2">
@@ -85,14 +94,14 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
         </div>
 
         {/* Billed To (Left) & Charter Details (Right) */}
-        <div className="grid grid-cols-2 gap-8 my-8 text-xs">
-          {/* Left Column: Billed To (Guest Name & Phone only) */}
+        <div className="grid grid-cols-2 gap-8 my-6 text-xs">
+          {/* Left Column: Billed To */}
           <div>
-            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2.5">
+            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
               BILLED TO:
             </div>
             <div className="space-y-1">
-              <div className="text-sm font-bold text-slate-900">
+              <div className="text-sm font-bold text-slate-900 break-words">
                 {invoice.customerName}
               </div>
               <div className="text-slate-600">
@@ -102,15 +111,15 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
             </div>
           </div>
 
-          {/* Right Column: Charter Details with aligned 2-column key-value grid */}
+          {/* Right Column: Charter Details */}
           <div>
-            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2.5">
+            <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
               CHARTER DETAILS:
             </div>
-            <div className="space-y-1.5 text-xs text-slate-800">
+            <div className="space-y-1 text-xs text-slate-800">
               <div className="grid grid-cols-[105px_1fr] items-baseline">
                 <span className="text-slate-500">Vessel / Yacht:</span>
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-slate-900 break-words">
                   {vesselDisplayName}{vesselTypeDisplay}
                 </span>
               </div>
@@ -120,7 +129,7 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
               </div>
               <div className="grid grid-cols-[105px_1fr] items-baseline">
                 <span className="text-slate-500">Time Slot:</span>
-                <span className="font-medium text-slate-900">{invoice.sailingTime || '—'}</span>
+                <span className="font-medium text-slate-900 break-words">{invoice.sailingTime || '—'}</span>
               </div>
               <div className="grid grid-cols-[105px_1fr] items-baseline">
                 <span className="text-slate-500">Duration:</span>
@@ -134,72 +143,85 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
           </div>
         </div>
 
-        {/* Minimal Itemized Table */}
-        <div className="mb-8">
-          <table className="w-full text-left text-xs border-collapse">
+        {/* Itemized Table */}
+        <div className="mb-6">
+          <table className="w-full text-left text-xs border-collapse table-fixed">
             <thead>
               <tr className="text-slate-900 bg-gray-100">
-                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-left border border-slate-300">
+                <th className="w-[40%] py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-left border border-slate-300">
                   DESCRIPTION
                 </th>
-                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center border border-slate-300">
-                  VESSEL
+                <th className="w-[38%] py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-left border border-slate-300">
+                  DETAILS
                 </th>
-                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center border border-slate-300">
-                  DURATION
-                </th>
-                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-center border border-slate-300">
-                  GUESTS
-                </th>
-                <th className="py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-right border border-slate-300">
+                <th className="w-[22%] py-2.5 px-3 font-bold uppercase text-[11px] tracking-wider text-right border border-slate-300">
                   AMOUNT (INR)
                 </th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td className="py-4 px-3 border border-slate-300">
-                  <div className="font-semibold text-slate-900 text-sm">
-                    {invoice.description || vesselDisplayName}
+              {/* Main Charter Row */}
+              <tr style={{ breakInside: 'avoid' }}>
+                <td className="py-3 px-3 border border-slate-300 align-top break-words">
+                  <div className="font-semibold text-slate-900 text-xs sm:text-[13px]">
+                    {charterDescription}
                   </div>
-                  {invoice.notes && (
-                    <div className="text-slate-500 text-[11px] mt-0.5">
-                      {invoice.notes}
-                    </div>
-                  )}
                 </td>
-                <td className="py-4 px-3 text-center text-slate-700 font-medium border border-slate-300">
-                  {vesselDisplayName}
+                <td className="py-3 px-3 border border-slate-300 align-top text-slate-700 break-words">
+                  {charterDetails || '—'}
                 </td>
-                <td className="py-4 px-3 text-center text-slate-700 font-medium border border-slate-300">
-                  {invoice.duration || '2 Hours'}
-                </td>
-                <td className="py-4 px-3 text-center text-slate-700 font-medium border border-slate-300">
-                  {invoice.guests}
-                </td>
-                <td className="py-4 px-3 text-right font-bold text-slate-900 text-sm border border-slate-300">
-                  {formatCurrency(total)}
+                <td className="py-3 px-3 border border-slate-300 align-top text-right font-bold text-slate-900 whitespace-nowrap">
+                  {formatCurrency(charterBaseAmount)}
                 </td>
               </tr>
+
+              {/* Additional Items / Add-ons Rows */}
+              {additionalItems.map((item, idx) => (
+                <tr key={item.id || idx} style={{ breakInside: 'avoid' }}>
+                  <td className="py-2.5 px-3 border border-slate-300 align-top break-words">
+                    <div className="font-semibold text-slate-900 text-xs">
+                      {item.name || `Additional Item ${idx + 1}`}
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-3 border border-slate-300 align-top text-slate-600 break-words">
+                    {item.details || '—'}
+                  </td>
+                  <td className="py-2.5 px-3 border border-slate-300 align-top text-right font-semibold text-slate-900 whitespace-nowrap">
+                    {formatCurrency(item.amount)}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
 
-        {/* Financial Summary (Only Amount in Words on left; Subtotal & TOTAL on right; Payment details REMOVED) */}
-        <div className="grid grid-cols-2 gap-8 items-start mb-6">
-          {/* Left: Amount in Words only (No bank, ac, ifsc, upi details) */}
+        {/* Financial Summary: Amount in Words (Left) & Subtotal / TOTAL (Right) */}
+        <div className="grid grid-cols-2 gap-8 items-start mb-6" style={{ breakInside: 'avoid' }}>
+          {/* Left: Amount in Words */}
           <div>
             <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
               Amount in Words:
             </div>
-            <div className="text-xs font-semibold text-slate-800 mt-0.5 italic">
+            <div className="text-xs font-semibold text-slate-800 mt-0.5 italic break-words">
               {numberToIndianWords(total)}
             </div>
           </div>
 
-          {/* Right: Only Total (Final Invoice - clean right-aligned totals) */}
+          {/* Right: Breakdown, Subtotal & TOTAL */}
           <div className="flex justify-end">
-            <div className="w-64 space-y-2 text-xs">
+            <div className="w-64 space-y-1.5 text-xs">
+              {additionalItems.length > 0 && (
+                <>
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Charter Base Amount:</span>
+                    <span className="font-medium text-slate-900">{formatCurrency(charterBaseAmount)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-slate-600">
+                    <span>Additional Items Total:</span>
+                    <span className="font-medium text-slate-900">{formatCurrency(additionalItemsTotal)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between items-center text-slate-600 pb-1">
                 <span>Subtotal:</span>
                 <span className="font-medium text-slate-900">{formatCurrency(total)}</span>
@@ -212,8 +234,23 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
           </div>
         </div>
 
+        {/* Additional Notes / Inclusions (Separate from priced items) */}
+        {trimmedNotes && (
+          <div
+            className="mb-6 p-3.5 bg-white border border-slate-200 rounded-lg text-xs"
+            style={{ breakInside: 'avoid' }}
+          >
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              Additional Notes / Inclusions
+            </div>
+            <div className="text-[11px] text-slate-700 leading-relaxed whitespace-pre-line break-words">
+              {trimmedNotes}
+            </div>
+          </div>
+        )}
+
         {/* Polite Post-Sail Thank You Message */}
-        <div className="mt-8">
+        <div className="mt-6" style={{ breakInside: 'avoid' }}>
           <div className="text-xs font-semibold text-slate-800">
             Thank you for sailing with Bombay Yacht Sailing!
           </div>
@@ -224,7 +261,7 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
       </div>
 
       {/* Bottom Footer Section */}
-      <div className="pt-3 border-t border-slate-200 text-[10px] text-slate-400 text-center">
+      <div className="pt-3 mt-6 border-t border-slate-200 text-[10px] text-slate-400 text-center">
         System Generated Invoice • Bombay Yacht Sailing • Gateway of India, Mumbai
       </div>
     </div>

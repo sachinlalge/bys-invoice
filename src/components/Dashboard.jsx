@@ -22,7 +22,7 @@ import {
   CreditCard
 } from 'lucide-react';
 import { formatCurrency, formatDate } from '../utils/formatters';
-import { calculateBookingPayments } from '../utils/calculations';
+import { calculateBookingPayments, resolveInvoicePricing } from '../utils/calculations';
 
 export default function Dashboard({
   invoices,
@@ -45,7 +45,7 @@ export default function Dashboard({
 
   // Compute overall KPI metrics
   const totalInvoiced = useMemo(() => {
-    return invoices.reduce((sum, inv) => sum + (Number(inv.totalBookingAmount) || 0), 0);
+    return invoices.reduce((sum, inv) => sum + resolveInvoicePricing(inv).totalBookingAmount, 0);
   }, [invoices]);
 
   const totalReceiptsReceived = useMemo(() => {
@@ -58,21 +58,24 @@ export default function Dashboard({
 
   // Combined documents list with unified metadata
   const unifiedDocuments = useMemo(() => {
-    const invDocs = invoices.map(inv => ({
-      id: inv.invoiceNumber,
-      docType: 'invoice',
-      number: inv.invoiceNumber,
-      bookingId: inv.bookingId,
-      date: inv.invoiceDate,
-      customerName: inv.customerName,
-      customerPhone: inv.customerPhone,
-      yachtName: inv.yachtName,
-      amount: Number(inv.totalBookingAmount) || 0,
-      secondaryAmount: Number(inv.advanceReceived) || 0,
-      balance: Number(inv.remainingBalance) || 0,
-      status: inv.paymentStatus || 'Unpaid',
-      raw: inv
-    }));
+    const invDocs = invoices.map(inv => {
+      const pricing = resolveInvoicePricing(inv);
+      return {
+        id: inv.invoiceNumber,
+        docType: 'invoice',
+        number: inv.invoiceNumber,
+        bookingId: inv.bookingId,
+        date: inv.invoiceDate,
+        customerName: inv.customerName,
+        customerPhone: inv.customerPhone,
+        yachtName: inv.yachtName,
+        amount: pricing.totalBookingAmount,
+        secondaryAmount: pricing.advanceReceived,
+        balance: pricing.balanceDue,
+        status: pricing.paymentStatus,
+        raw: inv
+      };
+    });
 
     const recDocs = receipts.map(rec => ({
       id: rec.receiptNumber,

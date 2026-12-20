@@ -150,6 +150,110 @@ assert.strictEqual(reloadedSettings.logoDataUrl, customLogoB64);
 assert.strictEqual(reloadedSettings.phone1, '+91 79773 50691');
 console.log('✓ Company branding & logo persistence test passed');
 
+// Test 5: Itemized Add-ons, Pricing Calculations, Payment Statuses & Backwards Compatibility
+import {
+  calculateInvoiceTotals,
+  resolveInvoicePricing,
+  normalizeAdditionalItems
+} from '../src/utils/calculations.js';
+
+console.log('Testing Itemized Add-ons and Backwards Compatibility...');
+
+// 5a. Invoice without additional items
+const noAddons = calculateInvoiceTotals({
+  charterBaseAmount: 35000,
+  additionalItems: [],
+  advanceReceived: 0
+});
+assert.strictEqual(noAddons.charterBaseAmount, 35000);
+assert.strictEqual(noAddons.additionalItemsTotal, 0);
+assert.strictEqual(noAddons.totalBookingAmount, 35000);
+assert.strictEqual(noAddons.balanceDue, 35000);
+assert.strictEqual(noAddons.paymentStatus, 'Unpaid');
+
+// 5b. Invoice with one additional item (Partially Paid)
+const oneAddon = calculateInvoiceTotals({
+  charterBaseAmount: 50000,
+  additionalItems: [{ name: 'Decor Add-on', details: 'Floral yacht decor', amount: 5000 }],
+  advanceReceived: 20000
+});
+assert.strictEqual(oneAddon.additionalItemsTotal, 5000);
+assert.strictEqual(oneAddon.totalBookingAmount, 55000);
+assert.strictEqual(oneAddon.balanceDue, 35000);
+assert.strictEqual(oneAddon.paymentStatus, 'Partially Paid');
+
+// 5c. Section 8 exact scenario: Private Lagoon Yacht Charter + 2 add-ons (Fully Paid)
+const vinayakPricing = calculateInvoiceTotals({
+  charterBaseAmount: 145000,
+  additionalItems: [
+    { name: 'Speed Boat Add-on', details: 'Additional boat activity', amount: 3000 },
+    { name: 'Sound System Add-on', details: 'Sound system facility', amount: 3000 }
+  ],
+  advanceReceived: 151000
+});
+assert.strictEqual(vinayakPricing.charterBaseAmount, 145000);
+assert.strictEqual(vinayakPricing.additionalItemsTotal, 6000);
+assert.strictEqual(vinayakPricing.totalBookingAmount, 151000);
+assert.strictEqual(vinayakPricing.advanceReceived, 151000);
+assert.strictEqual(vinayakPricing.balanceDue, 0);
+assert.strictEqual(vinayakPricing.paymentStatus, 'Fully Paid');
+assert.strictEqual(numberToIndianWords(vinayakPricing.totalBookingAmount), 'One Lakh Fifty One Thousand Rupees Only');
+assert.ok(formatCurrency(vinayakPricing.totalBookingAmount).includes('1,51,000'));
+
+// 5d. Overpayment handling (never negative balance due)
+const overpaid = calculateInvoiceTotals({
+  charterBaseAmount: 100000,
+  additionalItems: [{ name: 'Catering', details: '', amount: 10000 }],
+  advanceReceived: 120000
+});
+assert.strictEqual(overpaid.totalBookingAmount, 110000);
+assert.strictEqual(overpaid.balanceDue, 0);
+assert.strictEqual(overpaid.overpaymentAmount, 10000);
+assert.strictEqual(overpaid.isOverpaid, true);
+assert.strictEqual(overpaid.paymentStatus, 'Fully Paid');
+
+// 5e. Legacy invoice backwards compatibility (notes must NOT become add-ons, no double counting)
+const legacyInvoice = {
+  invoiceNumber: 'BYS-INV-2026-000',
+  totalBookingAmount: 35000,
+  advanceReceived: 17500,
+  notes: 'Speed Boat, Sound System'
+};
+const resolvedLegacy = resolveInvoicePricing(legacyInvoice);
+assert.strictEqual(resolvedLegacy.charterBaseAmount, 35000);
+assert.strictEqual(resolvedLegacy.additionalItems.length, 0);
+assert.strictEqual(resolvedLegacy.additionalItemsTotal, 0);
+assert.strictEqual(resolvedLegacy.totalBookingAmount, 35000);
+assert.strictEqual(resolvedLegacy.balanceDue, 17500);
+assert.strictEqual(resolvedLegacy.paymentStatus, 'Partially Paid');
+
+// 5f. Persistence roundtrip for structured additionalItems
+saveInvoices([
+  {
+    invoiceNumber: 'BYS-INV-2026-002',
+    bookingId: 'BYS-BKG-2026-003',
+    customerName: 'Vinayak Pable',
+    charterBaseAmount: 145000,
+    additionalItems: normalizeAdditionalItems([
+      { name: 'Speed Boat Add-on', details: 'Additional boat activity', amount: 3000 },
+      { name: 'Sound System Add-on', details: 'Sound system facility', amount: 3000 }
+    ]),
+    additionalItemsTotal: 6000,
+    totalBookingAmount: 151000,
+    advanceReceived: 151000,
+    remainingBalance: 0,
+    paymentStatus: 'Fully Paid'
+  }
+]);
+const loaded = getInvoices().find(i => i.invoiceNumber === 'BYS-INV-2026-002');
+assert.strictEqual(loaded.additionalItems.length, 2);
+assert.strictEqual(loaded.additionalItems[0].name, 'Speed Boat Add-on');
+assert.strictEqual(loaded.additionalItems[0].amount, 3000);
+assert.strictEqual(loaded.additionalItems[1].name, 'Sound System Add-on');
+assert.strictEqual(loaded.additionalItems[1].amount, 3000);
+
+console.log('✓ Itemized add-ons, overpayment, and backwards compatibility tests passed');
+
 console.log('\n=========================================');
 console.log('ALL VERIFICATION UNIT TESTS PASSED (100%)');
 console.log('=========================================');
