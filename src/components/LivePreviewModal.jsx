@@ -31,6 +31,9 @@ export default function LivePreviewModal({ isOpen, onClose, documentType, docume
     await new Promise(r => setTimeout(r, 120));
 
     try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
       const opt = {
         margin: 0,
         filename: fileName,
@@ -40,7 +43,14 @@ export default function LivePreviewModal({ isOpen, onClose, documentType, docume
           useCORS: true,
           logging: false,
           scrollY: 0,
-          scrollX: 0
+          scrollX: 0,
+          onclone: (clonedDoc) => {
+            const docEl = clonedDoc.getElementById('printable-document');
+            if (docEl && docEl.parentElement) {
+              docEl.parentElement.style.transform = 'none';
+              docEl.parentElement.style.transition = 'none';
+            }
+          }
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['css', 'legacy'] }
@@ -137,9 +147,9 @@ export default function LivePreviewModal({ isOpen, onClose, documentType, docume
           <div
             ref={printAreaRef}
             style={{
-              transform: `scale(${scale})`,
+              transform: isExporting ? 'none' : `scale(${scale})`,
               transformOrigin: 'top center',
-              transition: 'transform 0.15s ease-out'
+              transition: isExporting ? 'none' : 'transform 0.15s ease-out'
             }}
           >
             {isInvoice ? (

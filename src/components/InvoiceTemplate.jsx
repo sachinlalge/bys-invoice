@@ -51,12 +51,17 @@ export default function InvoiceTemplate({ invoice, companySettings, id = 'printa
                   crossOrigin="anonymous"
                 />
               ) : null}
-              <h1
-                className="text-xl font-bold tracking-normal text-slate-900 leading-tight"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                {companySettings.companyName || 'Bombay Yacht Sailing'}
-              </h1>
+              <div>
+                <h1
+                  className="text-xl font-bold tracking-normal text-slate-900 leading-tight"
+                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                >
+                  {companySettings.companyName || 'Bombay Yacht Sailing'}
+                </h1>
+                <p className="text-[11px] font-medium text-slate-500 tracking-wide leading-tight mt-0.5">
+                  Private Yacht Charter in Mumbai
+                </p>
+              </div>
             </div>
 
             {/* Address & Contact Information */}

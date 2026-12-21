@@ -137,11 +137,27 @@ export default function App() {
       const guest = data.customerName?.replace(/[^a-zA-Z0-9]/g, '_') || 'Guest';
 
       try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
         const opt = {
           margin: 0,
           filename: `${num}_${guest}.pdf`,
           image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, logging: false },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            scrollY: 0,
+            scrollX: 0,
+            onclone: (clonedDoc) => {
+              const docEl = clonedDoc.getElementById('printable-document');
+              if (docEl && docEl.parentElement) {
+                docEl.parentElement.style.transform = 'none';
+                docEl.parentElement.style.transition = 'none';
+              }
+            }
+          },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'] }
         };

@@ -8,6 +8,11 @@
   }
 }
 
+/* Fix html2canvas FontMetrics baseline shift caused by Tailwind Preflight's img { display: block } */
+body > div > img[width="1"][height="1"] {
+  display: inline;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
